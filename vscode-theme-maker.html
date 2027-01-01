@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VS Code Theme Maker</title>
+<style>
+  :root {
+    --ui-bg: #131419; --ui-panel: #1b1c23; --ui-panel2: #22232c; --ui-text: #e8e8ef;
+    --ui-dim: #9b9cad; --ui-line: #2d2e3a; --ui-accent: #8aa4ff; --ui-warn: #ffb454; --ui-ok: #5fd39a; --ui-bad: #ff6b7d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ui-bg); color: var(--ui-text);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 24px 4px; }
+  h1 { font-size: 21px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--ui-dim); max-width: 900px; }
+  .layout { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 20px; padding: 16px 24px 40px; align-items: start; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .card { background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 12px; padding: 14px 16px; }
+  .card h2, details.card > summary { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--ui-dim); margin: 0 0 10px; font-weight: 600; }
+  details.card > summary { cursor: pointer; list-style: none; margin: 0; user-select: none; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::before { content: "▸  "; }
+  details.card[open] > summary::before { content: "▾  "; }
+  details.card[open] > summary { margin-bottom: 10px; }
+  .hint { color: var(--ui-dim); font-size: 12px; margin: 0 0 8px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid #ffffff08; }
+  .row:first-of-type { border-top: 0; }
+  .row label { font-size: 13px; display: block; }
+  .row small { display: block; color: var(--ui-dim); font-size: 11px; line-height: 1.3; }
+  .pick { display: flex; align-items: center; gap: 6px; }
+  .pick input[type=color] { width: 40px; height: 28px; border: 1px solid var(--ui-line); border-radius: 7px; background: var(--ui-panel2); padding: 2px; cursor: pointer; }
+  .pick input[type=text] { width: 82px; font: 11.5px ui-monospace, Menlo, monospace; background: var(--ui-panel2); color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 6px; padding: 5px 6px; }
+  .alpha { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ui-dim); }
+  .alpha input { flex: 1; accent-color: var(--ui-accent); }
+  .alpha span { width: 64px; text-align: right; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, .btn { font: inherit; font-size: 13px; border-radius: 8px; border: 1px solid var(--ui-line); background: var(--ui-panel2); color: var(--ui-text); padding: 6px 11px; cursor: pointer; }
+  button:hover { border-color: var(--ui-accent); }
+  button.primary { background: var(--ui-accent); border-color: var(--ui-accent); color: #10121a; font-weight: 600; }
+  button.small { font-size: 12px; padding: 4px 8px; }
+  .opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 13px; }
+  select { font: inherit; font-size: 13px; background: var(--ui-panel2); color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 7px; padding: 4px 6px; max-width: 220px; }
+  input[type=checkbox] { accent-color: var(--ui-accent); width: 16px; height: 16px; }
+  textarea { width: 100%; font: 12px/1.5 ui-monospace, Menlo, monospace; background: #0f1015; color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 8px; padding: 10px; resize: vertical; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .status { font-size: 12px; color: var(--ui-dim); }
+  .status.ok { color: var(--ui-ok); } .status.bad { color: var(--ui-bad); } .status.warn { color: var(--ui-warn); }
+  .steps { margin: 0; padding-left: 20px; color: var(--ui-dim); font-size: 13px; }
+  .steps li { margin: 3px 0; } .steps b { color: var(--ui-text); font-weight: 600; }
+  kbd { font: 11px ui-monospace, Menlo, monospace; background: var(--ui-panel2); border: 1px solid var(--ui-line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--ui-text); }
+  .warnings { margin: 0; padding-left: 18px; font-size: 13px; }
+  .warnings li { margin: 4px 0; color: var(--ui-warn); }
+  .allgood { color: var(--ui-ok); font-size: 13px; margin: 0; }
+  .sticky { position: sticky; top: 12px; }
+  @media (max-width: 1100px) { .sticky { position: static; } }
+  .adv-list { max-height: 440px; overflow: auto; border: 1px solid var(--ui-line); border-radius: 8px; }
+  .adv-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: center; padding: 6px 8px; border-top: 1px solid #ffffff08; }
+  .adv-row:first-child { border-top: 0; }
+  .adv-row code { font: 11.5px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+  .adv-row.changed code { color: var(--ui-accent); }
+  .adv-row .pick input[type=number] { width: 50px; font: 11px ui-monospace, Menlo, monospace; background: var(--ui-panel2); color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 6px; padding: 4px; }
+  .adv-row .reset { visibility: hidden; }
+  .adv-row.changed .reset { visibility: visible; }
+  .search { width: 100%; margin-bottom: 8px; font: inherit; font-size: 13px; background: var(--ui-panel2); color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 7px; padding: 6px 8px; }
+
+  /* ---------- Mock VS Code window (all colours come from the generated settings) ---------- */
+  .mock { border-radius: 10px; overflow: hidden; border: 1px solid #00000080; box-shadow: 0 14px 40px #0008;
+    font: 12px/1.6 "SF Mono", ui-monospace, Menlo, monospace; color: var(--c-foreground);
+    display: grid; grid-template-rows: 30px 1fr 22px; height: 590px; background: var(--c-editor-background); }
+  .m-title { background: var(--c-titleBar-activeBackground); color: var(--c-titleBar-activeForeground);
+    border-bottom: 1px solid var(--c-titleBar-border); display: flex; align-items: center; position: relative;
+    font: 12px -apple-system, BlinkMacSystemFont, sans-serif; }
+  .m-dots { display: flex; gap: 7px; padding-left: 12px; }
+  .m-dots i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; display: block; }
+  .m-dots i:nth-child(2) { background: #febc2e; } .m-dots i:nth-child(3) { background: #28c840; }
+  .m-title span.t { position: absolute; left: 50%; transform: translateX(-50%); opacity: .9; }
+  .m-body { display: grid; grid-template-columns: 44px 170px minmax(0, 1fr); min-height: 0; }
+  .m-act { background: var(--c-activityBar-background); border-right: 1px solid var(--c-activityBar-border);
+    display: flex; flex-direction: column; align-items: center; padding-top: 6px; gap: 4px; }
+  .m-act .ic { width: 44px; height: 40px; display: grid; place-items: center; color: var(--c-activityBar-inactiveForeground); position: relative; }
+  .m-act .ic.on { color: var(--c-activityBar-foreground); box-shadow: inset 2px 0 0 var(--c-activityBar-activeBorder); }
+  .m-act .badge { position: absolute; right: 7px; bottom: 7px; min-width: 14px; height: 14px; border-radius: 7px; font: 600 9px/14px -apple-system, sans-serif; text-align: center;
+    background: var(--c-activityBarBadge-background); color: var(--c-activityBarBadge-foreground); }
+  .m-side { background: var(--c-sideBar-background); color: var(--c-sideBar-foreground); border-right: 1px solid var(--c-sideBar-border);
+    font: 12.5px/1.25 -apple-system, BlinkMacSystemFont, sans-serif; overflow: hidden; }
+  .m-side .st { color: var(--c-sideBarTitle-foreground); font-size: 10.5px; letter-spacing: .06em; padding: 10px 14px 8px; }
+  .m-side .it { padding: 4px 10px 4px 22px; white-space: nowrap; }
+  .m-side .it.fo { padding-left: 10px; }
+  .m-side .it.sel { background: var(--c-list-activeSelectionBackground); color: var(--c-list-activeSelectionForeground); }
+  .m-side .it.hov { background: var(--c-list-hoverBackground); }
+  .m-side .it .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; vertical-align: 0; opacity: .85; }
+  .m-main { display: grid; grid-template-rows: minmax(0, 1fr) 150px; min-width: 0; min-height: 0; }
+  .m-editors { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); min-height: 0; }
+  .m-group { position: relative; display: grid; grid-template-rows: 32px 22px 1fr; min-width: 0; min-height: 0; background: var(--c-editor-background); }
+  .m-tabs { background: var(--c-editorGroupHeader-tabsBackground); display: flex; font: 12px -apple-system, BlinkMacSystemFont, sans-serif; overflow: hidden; }
+  .m-tab { padding: 0 14px; display: flex; align-items: center; gap: 8px; background: var(--c-tab-inactiveBackground); color: var(--c-tab-inactiveForeground); white-space: nowrap; }
+  .m-tab.on { background: var(--c-tab-activeBackground); color: var(--c-tab-activeForeground); box-shadow: inset 0 2px 0 var(--c-tab-activeBorderTop); }
+  .m-tab .x { opacity: .7; }
+  .m-crumbs { background: var(--c-breadcrumb-background); color: var(--c-descriptionForeground); font: 11.5px -apple-system, sans-serif; padding: 3px 14px; white-space: nowrap; overflow: hidden; }
+  .m-code { padding-top: 4px; overflow: hidden; color: var(--c-editor-foreground); }
+  .m-ln { display: flex; white-space: pre; height: 19.2px; }
+  .m-ln.cur { background: var(--c-editor-lineHighlightBackground); }
+  .m-ln .no { width: 38px; text-align: right; padding-right: 14px; color: var(--c-editorLineNumber-foreground); flex: none; }
+  .m-ln.cur .no { color: var(--c-editorLineNumber-activeForeground); }
+  .m-ln .sel { background: var(--c-editor-selectionBackground); }
+  .m-ln .cursor { display: inline-block; width: 2px; height: 15px; vertical-align: -3px; background: var(--c-editorCursor-foreground); }
+  .tk-k { color: var(--t-keywords); } .tk-s { color: var(--t-strings); } .tk-f { color: var(--t-functions); }
+  .tk-v { color: var(--t-variables); } .tk-n { color: var(--t-numbers); } .tk-ty { color: var(--t-types); }
+  .tk-c { color: var(--t-comments); font-style: var(--t-comments-style); } .tk-tag { color: var(--t-tags); } .tk-at { color: var(--t-attributes); }
+  .m-suggest { position: absolute; left: 150px; top: 174px; width: 230px; background: var(--c-editorSuggestWidget-background);
+    border: 1px solid var(--c-editorSuggestWidget-border); border-radius: 6px; box-shadow: 0 6px 18px var(--c-widget-shadow); overflow: hidden; font-size: 11.5px; }
+  .m-suggest div { padding: 2px 8px; color: var(--c-editorSuggestWidget-foreground, var(--c-foreground)); white-space: nowrap; }
+  .m-suggest div.on { background: var(--c-editorSuggestWidget-selectedBackground); }
+  .m-suggest b { color: var(--c-list-highlightForeground); font-weight: 700; }
+  .m-suggest i { font-style: normal; color: var(--c-descriptionForeground); float: right; font-size: 10.5px; }
+  .m-chat { display: grid; grid-template-rows: 32px 1fr; border-left: 1px solid var(--c-editorGroup-border); min-width: 0; min-height: 0; background: var(--c-sideBar-background); }
+  .m-chat-body { display: flex; flex-direction: column; gap: 9px; padding: 12px; font: 12px/1.45 -apple-system, BlinkMacSystemFont, sans-serif; min-height: 0; overflow: hidden; }
+  .m-bubble { background: var(--c-input-background); border: 1px solid var(--c-input-border); border-radius: 8px; padding: 7px 9px; color: var(--c-input-foreground); }
+  .m-reply { color: var(--c-foreground); }
+  .m-reply code { background: var(--c-textCodeBlock-background); border-radius: 4px; padding: 1px 4px; font: 11px ui-monospace, Menlo, monospace; }
+  .m-spacer { flex: 1; }
+  .m-slash { background: var(--c-menu-background); border: 1px solid var(--c-menu-border); border-radius: 8px; box-shadow: 0 6px 18px var(--c-widget-shadow); overflow: hidden; }
+  .m-slash div { padding: 5px 9px; color: var(--c-menu-foreground); display: flex; gap: 8px; }
+  .m-slash div.on { background: var(--c-menu-selectionBackground); color: var(--c-menu-selectionForeground); }
+  .m-slash span { color: var(--c-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-input { background: var(--c-input-background); border: 1px solid var(--c-input-border); border-radius: 10px; padding: 8px 10px; color: var(--c-input-foreground); }
+  .m-input .ph { color: var(--c-input-placeholderForeground); font-size: 11px; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .m-input .send { width: 22px; height: 22px; border-radius: 6px; background: var(--c-button-background); color: var(--c-button-foreground); display: grid; place-items: center; font-size: 12px; }
+  .m-input .caret { display: inline-block; width: 1.5px; height: 13px; background: var(--c-input-foreground); vertical-align: -2px; margin-left: 1px; }
+  .m-panel { background: var(--c-panel-background); border-top: 1px solid var(--c-panel-border); display: grid; grid-template-rows: 28px 1fr; min-height: 0; }
+  .m-ptabs { display: flex; gap: 18px; padding: 0 14px; font: 11px -apple-system, sans-serif; letter-spacing: .04em; align-items: stretch; }
+  .m-ptabs span { color: var(--c-panelTitle-inactiveForeground); display: flex; align-items: center; }
+  .m-ptabs span.on { color: var(--c-panelTitle-activeForeground); box-shadow: inset 0 -1px 0 var(--c-panelTitle-activeBorder); }
+  .m-term { background: var(--c-terminal-background); color: var(--c-terminal-foreground); padding: 4px 14px; white-space: pre; overflow: hidden; font-size: 11.5px; line-height: 1.55; }
+  .a-r { color: var(--c-terminal-ansiRed); } .a-g { color: var(--c-terminal-ansiGreen); } .a-y { color: var(--c-terminal-ansiYellow); }
+  .a-b { color: var(--c-terminal-ansiBlue); } .a-m { color: var(--c-terminal-ansiMagenta); } .a-c { color: var(--c-terminal-ansiCyan); }
+  .a-dim { opacity: .6; }
+  .m-tcur { display: inline-block; width: 7px; height: 13px; vertical-align: -2px; background: var(--c-terminalCursor-foreground); }
+  .m-status { background: var(--c-statusBar-background); color: var(--c-statusBar-foreground); border-top: 1px solid var(--c-statusBar-border);
+    display: flex; align-items: stretch; font: 11.5px -apple-system, BlinkMacSystemFont, sans-serif; white-space: nowrap; overflow: hidden; }
+  .m-status span { display: flex; align-items: center; padding: 0 8px; }
+  .m-status .remote { background: var(--c-statusBarItem-remoteBackground); color: var(--c-statusBarItem-remoteForeground); padding: 0 10px; }
+  .m-status .grow { flex: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>VS Code Theme Maker</h1>
+  <p>Pick your colours, check the preview, then copy the finished <b>settings.json</b>. Everything runs in this page. Nothing is installed and nothing is sent anywhere.</p>
+</header>
+
+<div class="layout">
+  <!-- ================= LEFT: controls ================= -->
+  <div class="col" id="controls">
+    <div class="card">
+      <h2>Start from</h2>
+      <div class="chips" id="presets"></div>
+      <div class="bar" style="margin-top:8px">
+        <button class="small" id="shuffleDark">🎲 Random dark</button>
+        <button class="small" id="shuffleLight">🎲 Random light</button>
+      </div>
+    </div>
+
+    <div id="roleGroups" class="col"></div>
+
+    <div class="card">
+      <h2>Options</h2>
+      <label class="opt">Italic comments <input type="checkbox" id="optItalic"></label>
+      <label class="opt">Accent line on the active tab <input type="checkbox" id="optTabLine"></label>
+      <label class="opt">Selected file in sidebar
+        <select id="optSidebarSel"><option value="tint">Soft tint</option><option value="solid">Solid accent bar</option></select></label>
+      <label class="opt">Base theme
+        <select id="optBase"><option value="auto">Automatic</option><option value="dark">Dark Modern</option><option value="light">Light Modern</option><option value="dark2026">Dark 2026</option><option value="light2026">Light 2026</option></select></label>
+      <p class="hint" id="baseNote" style="margin:2px 0 6px"></p>
+      <label class="opt">Turn on after pasting
+        <select id="optActivate"><option value="custom">My custom theme</option><option value="abyss">Abyss (Neon Night)</option></select></label>
+    </div>
+
+    <details class="card" id="advanced">
+      <summary>Fine-tune individual settings</summary>
+      <p class="hint">Every colour setting the tool writes, worked out from your choices above. Change one here to override just that setting. Changed ones are highlighted and have a reset button.</p>
+      <input class="search" id="advSearch" placeholder="Filter, e.g. tab, terminal, list">
+      <div class="adv-list" id="advList"></div>
+      <div class="bar"><button class="small" id="advClear">Clear all fine-tunes</button><span class="status" id="advCount"></span></div>
+    </details>
+  </div>
+
+  <!-- ================= RIGHT: preview + output ================= -->
+  <div class="col">
+    <div class="sticky col">
+      <div class="mock" id="mock">
+        <div class="m-title"><div class="m-dots"><i></i><i></i><i></i></div><span class="t">dayglass</span></div>
+        <div class="m-body">
+          <div class="m-act">
+            <div class="ic on" title="Explorer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>
+            <div class="ic" title="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></div>
+            <div class="ic" title="Source control"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-11 7"/></svg><span class="badge">2</span></div>
+            <div class="ic" title="Run"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 5l11 7-11 7z"/></svg></div>
+            <div class="ic" title="Extensions"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="10" width="6" height="6"/><rect x="10" y="10" width="6" height="6"/><rect x="4" y="16" width="6" height="4"/><rect x="14" y="3" width="6" height="6"/></svg></div>
+          </div>
+          <div class="m-side">
+            <div class="st">EXPLORER</div>
+            <div class="it fo">▾ src</div>
+            <div class="it sel"><span class="dot" style="background:#f1d34b"></span>app.js</div>
+            <div class="it hov"><span class="dot" style="background:#4aa3ff"></span>styles.css</div>
+            <div class="it"><span class="dot" style="background:#ff7a45"></span>index.html</div>
+            <div class="it"><span class="dot" style="background:#7ab8ff"></span>notes.md</div>
+            <div class="it fo">▸ public</div>
+            <div class="it fo">▸ server</div>
+            <div class="it"><span class="dot" style="background:#9ccc65"></span>package.json</div>
+            <div class="it"><span class="dot" style="background:#9aa0a6"></span>.gitignore</div>
+          </div>
+          <div class="m-main">
+            <div class="m-editors">
+              <div class="m-group">
+                <div class="m-tabs"><div class="m-tab on">app.js <span class="x">×</span></div><div class="m-tab">notes.md</div><div class="m-tab">styles.css</div></div>
+                <div class="m-crumbs">src › app.js › debounce</div>
+                <div class="m-code" id="code"></div>
+                <div class="m-suggest">
+                  <div class="on"><b>setT</b>imeout <i>function</i></div>
+                  <div>setInterval <i>function</i></div>
+                  <div>setImmediate <i>function</i></div>
+                </div>
+              </div>
+              <div class="m-chat">
+                <div class="m-tabs"><div class="m-tab on">✳ Claude Code</div></div>
+                <div class="m-chat-body">
+                  <div class="m-bubble">Make the buttons a bit rounder</div>
+                  <div class="m-reply">Done. I raised the corner radius in <code>styles.css</code> from 6px to 10px.</div>
+                  <div class="m-spacer"></div>
+                  <div class="m-slash">
+                    <div>/clear <span>Clear conversation</span></div>
+                    <div class="on">/compact <span>Free up context</span></div>
+                    <div>/review <span>Review my changes</span></div>
+                  </div>
+                  <div class="m-input">/co<span class="caret"></span>
+                    <div class="ph"><span>Opus 5.5 · Auto</span><span class="send">↑</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="m-panel">
+              <div class="m-ptabs"><span>PROBLEMS</span><span>OUTPUT</span><span class="on">TERMINAL</span></div>
+              <div class="m-term"><span>% npm run dev</span>
+<span class="a-dim">&gt; vite dev --port 8080</span>
+  <span class="a-g">VITE v8.3.8</span>  ready in <b>931</b> ms
+  <span class="a-g">➜</span>  Local:   <span class="a-c">http://127.0.0.1:8080/</span>
+<span class="a-y">warning</span> unused variable <span class="a-m">'cache'</span>   <span class="a-r">✗ 1 failed</span>  <span class="a-b">ℹ 12 passed</span>
+% <span class="m-tcur"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="m-status"><span class="remote">⋈</span><span>⎇ main</span><span>⊗ 0  ⚠ 1</span><span class="grow"></span><span>Ln 5, Col 19</span><span>UTF-8</span><span>JavaScript</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Readability check</h2>
+        <div id="checks"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>How to use</h2>
+      <ol class="steps">
+        <li>In VS Code press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd> and run <b>Preferences: Open User Settings (JSON)</b>.</li>
+        <li><b>Optional, but recommended:</b> select everything in that file (<kbd>⌘</kbd><kbd>A</kbd>), copy it, and paste it into the box below. The tool will keep your other settings, such as font size.</li>
+        <li>Design your theme on the left.</li>
+        <li>Click <b>Copy settings.json</b>, go back to VS Code, select everything, paste, and save (<kbd>⌘</kbd><kbd>S</kbd>).</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>Your current settings.json (optional)</h2>
+      <p class="hint">Paste a fresh copy each time you use the tool, so nothing you've changed in VS Code since gets lost. It isn't saved in this page.</p>
+      <textarea id="importBox" rows="6" spellcheck="false" placeholder="Paste the contents of your settings.json here"></textarea>
+      <div class="status" id="importStatus"></div>
+      <div class="bar" id="loadBar" hidden>
+        <span class="status">Edit colours from this file:</span>
+        <select id="loadSelect"></select>
+        <button class="small" id="loadBtn">Load</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Your new settings.json</h2>
+      <textarea id="output" rows="16" readonly spellcheck="false"></textarea>
+      <div class="bar">
+        <button class="primary" id="copyBtn">Copy settings.json</button>
+        <button id="downloadBtn">Download file</button>
+        <span class="status" id="outStatus"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ======================================================================
+// Fixed parts of every generated file
+// ======================================================================
+const CLAUDE_DEFAULTS = { "claudeCode.preferredLocation": "panel", "claudeCode.hideOnboarding": true };
+const ABYSS_UI = {
+  "foreground": "#d6e4ff",
+  "descriptionForeground": "#7a86b8",
+  "icon.foreground": "#d6e4ff",
+  "focusBorder": "#ff2e8880",
+  "textLink.foreground": "#22d3ff",
+  "editor.background": "#070b24",
+  "editor.foreground": "#d6e4ff",
+  "editorLineNumber.foreground": "#c2185b",
+  "editorLineNumber.activeForeground": "#ff2e88",
+  "editor.lineHighlightBackground": "#24154a",
+  "editor.lineHighlightBorder": "#00000000",
+  "editor.selectionBackground": "#ff2e8840",
+  "editor.findMatchBackground": "#ffe14d4d",
+  "editorCursor.foreground": "#ffe14d",
+  "editorIndentGuide.background1": "#ffffff0a",
+  "editorIndentGuide.activeBackground1": "#ffe14d80",
+  "editorGroup.border": "#ffffff0f",
+  "breadcrumb.background": "#070b24",
+  "minimap.background": "#070b24",
+  "editorGroupHeader.tabsBackground": "#0b0e2e",
+  "tab.activeBackground": "#1a1446",
+  "tab.inactiveBackground": "#0b0e2e",
+  "tab.activeForeground": "#ffffff",
+  "tab.inactiveForeground": "#4f7dff",
+  "tab.border": "#00000000",
+  "tab.activeBorderTop": "#ff2e88",
+  "sideBar.background": "#080c27",
+  "sideBar.foreground": "#d6e4ff",
+  "sideBar.border": "#ffffff0f",
+  "sideBarSectionHeader.background": "#080c27",
+  "sideBarTitle.foreground": "#ffffff",
+  "activityBar.background": "#060920",
+  "activityBar.foreground": "#ff2e88",
+  "activityBar.inactiveForeground": "#8a1d50",
+  "activityBar.activeBorder": "#ff2e88",
+  "activityBar.border": "#ffffff0f",
+  "activityBarBadge.background": "#ff2e88",
+  "activityBarBadge.foreground": "#ffffff",
+  "titleBar.activeBackground": "#060920",
+  "titleBar.activeForeground": "#d6e4ff",
+  "titleBar.border": "#ffffff0f",
+  "list.hoverBackground": "#ffffff0d",
+  "list.activeSelectionBackground": "#ff2e8829",
+  "list.activeSelectionForeground": "#ffffff",
+  "list.inactiveSelectionBackground": "#ff2e881a",
+  "list.inactiveSelectionForeground": "#ffffff",
+  "list.highlightForeground": "#22d3ff",
+  "list.focusOutline": "#00000000",
+  "editorWidget.background": "#141a45",
+  "editorWidget.border": "#ff2e8833",
+  "editorSuggestWidget.background": "#141a45",
+  "editorSuggestWidget.border": "#ff2e8833",
+  "editorSuggestWidget.selectedBackground": "#ff2e8833",
+  "editorHoverWidget.background": "#141a45",
+  "editorHoverWidget.border": "#ff2e8833",
+  "quickInput.background": "#141a45",
+  "quickInputList.focusBackground": "#ff2e8833",
+  "widget.border": "#ff2e8833",
+  "widget.shadow": "#00000066",
+  "input.background": "#121845",
+  "input.foreground": "#d6e4ff",
+  "input.border": "#ff2e8833",
+  "input.placeholderForeground": "#7a86b8",
+  "dropdown.background": "#121845",
+  "dropdown.border": "#ff2e8833",
+  "button.background": "#ff2e88",
+  "button.foreground": "#ffffff",
+  "button.hoverBackground": "#ff5aa2",
+  "badge.background": "#ff2e88",
+  "badge.foreground": "#ffffff",
+  "textCodeBlock.background": "#11163c",
+  "panel.background": "#060920",
+  "panel.border": "#ffffff0f",
+  "panelTitle.activeForeground": "#ffffff",
+  "panelTitle.activeBorder": "#ff2e88",
+  "panelTitle.inactiveForeground": "#7a86b8",
+  "terminal.background": "#060920",
+  "terminal.foreground": "#d6e4ff",
+  "terminalCursor.foreground": "#ffe14d",
+  "terminal.selectionBackground": "#ff2e8840",
+  "terminal.ansiRed": "#ff2e88",
+  "terminal.ansiGreen": "#3cf2a8",
+  "terminal.ansiYellow": "#ffe14d",
+  "terminal.ansiBlue": "#2c9cff",
+  "terminal.ansiMagenta": "#c86bff",
+  "terminal.ansiCyan": "#22d3ff",
+  "scrollbarSlider.background": "#ff2e881f",
+  "scrollbarSlider.hoverBackground": "#ff2e8838",
+  "scrollbarSlider.activeBackground": "#ff2e8838",
+  "statusBar.background": "#1c1452",
+  "statusBar.foreground": "#c9d4ff",
+  "statusBar.border": "#ffffff0f",
+  "statusBar.noFolderBackground": "#1c1452",
+  "statusBarItem.remoteBackground": "#ff2e88",
+  "statusBarItem.remoteForeground": "#ffffff",
+  "dropdown.listBackground": "#141a45",
+  "menu.background": "#141a45",
+  "menu.foreground": "#d6e4ff",
+  "menu.selectionBackground": "#3a1a55",
+  "menu.selectionForeground": "#ffffff",
+  "menu.border": "#ff2e8833"
+};
+const ABYSS_TOKENS = {
+  "strings": "#ffe14d",
+  "keywords": "#ff2e88",
+  "functions": "#ffe14d",
+  "numbers": "#ff2e88",
+  "types": "#c86bff",
+  "variables": "#22d3ff",
+  "textMateRules": [
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#2c9cff",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": [
+        "storage.type",
+        "storage.modifier",
+        "keyword.operator",
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#ff2e88"
+      }
+    },
+    {
+      "scope": "variable.parameter",
+      "settings": {
+        "foreground": "#c86bff",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": [
+        "variable.language",
+        "support.variable"
+      ],
+      "settings": {
+        "foreground": "#22d3ff"
+      }
+    },
+    {
+      "scope": "entity.name.tag",
+      "settings": {
+        "foreground": "#ff2e88"
+      }
+    },
+    {
+      "scope": "entity.other.attribute-name",
+      "settings": {
+        "foreground": "#ffe14d"
+      }
+    },
+    {
+      "scope": "markup.heading",
+      "settings": {
+        "foreground": "#22d3ff",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": "markup.bold",
+      "settings": {
+        "foreground": "#ffe14d",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": "markup.italic",
+      "settings": {
+        "foreground": "#c86bff",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": "markup.inline.raw",
+      "settings": {
+        "foreground": "#ff2e88"
+      }
+    },
+    {
+      "scope": "punctuation.definition.list",
+      "settings": {
+        "foreground": "#ff2e88"
+      }
+    },
+    {
+      "scope": "markup.underline.link",
+      "settings": {
+        "foreground": "#2c9cff"
+      }
+    }
+  ]
+};
+// Each base: the name VS Code uses for the theme, plus older names it has had, so the colours apply on any version.
+const BASES = {
+  dark:      { name: "Dark Modern",  aliases: ["Default Dark Modern"],  dark: true,  label: "Dark Modern" },
+  light:     { name: "Light Modern", aliases: ["Default Light Modern"], dark: false, label: "Light Modern" },
+  dark2026:  { name: "Dark 2026",    aliases: [],                       dark: true,  label: "Dark 2026" },
+  light2026: { name: "Light 2026",   aliases: [],                       dark: false, label: "Light 2026" },
+};
+const selectorFor = b => "[" + [b.name, ...b.aliases].join("][") + "]";
+const blockLabel = k => k.slice(1, -1).split("][").join(" / ");
+const MANAGED = new Set(["workbench.colorTheme", "workbench.colorCustomizations", "editor.tokenColorCustomizations"]);
+const STORE_KEY = "vscode-theme-maker-v1";
+
+// ======================================================================
+// Colour helpers
+// ======================================================================
+function parseHex(s) {
+  s = String(s == null ? "" : s).trim();
+  if (!/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(s)) return null;
+  let h = s.slice(1);
+  if (h.length <= 4) h = h.split("").map(x => x + x).join("");
+  return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16),
+           a: h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1 };
+}
+function toHex(p) {
+  const c = v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0");
+  let s = "#" + c(p.r) + c(p.g) + c(p.b);
+  const a = p.a == null ? 1 : p.a;
+  if (a < 0.998) s += c(a * 255);
+  return s;
+}
+const solidOf = hex => { const p = parseHex(hex); return toHex({ r: p.r, g: p.g, b: p.b, a: 1 }); };
+const alphaOf = hex => parseHex(hex).a;
+const withAlpha = (hex, a) => { const p = parseHex(hex); return toHex({ r: p.r, g: p.g, b: p.b, a }); };
+function mix(h1, h2, t) {
+  const a = parseHex(h1), b = parseHex(h2);
+  return toHex({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t, a: 1 });
+}
+// Paint a (possibly see-through) colour over a solid background and return the solid result
+function over(fg, bg) {
+  const p = parseHex(fg), q = parseHex(bg);
+  return toHex({ r: p.r * p.a + q.r * (1 - p.a), g: p.g * p.a + q.g * (1 - p.a), b: p.b * p.a + q.b * (1 - p.a), a: 1 });
+}
+function lum(hex) {
+  const p = parseHex(hex);
+  const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(p.r) + 0.7152 * f(p.g) + 0.0722 * f(p.b);
+}
+function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function onColor(bg) { return contrast("#ffffff", bg) >= contrast("#14151a", bg) ? "#ffffff" : "#14151a"; }
+function hsl(h, s, l) {
+  h = ((h % 360) + 360) % 360; s = Math.max(0, Math.min(100, s)) / 100; l = Math.max(0, Math.min(100, l)) / 100;
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  return toHex({ r: f(0) * 255, g: f(8) * 255, b: f(4) * 255, a: 1 });
+}
+const sameColour = (a, b) => { const p = parseHex(a), q = parseHex(b); return !!p && !!q && toHex(p) === toHex(q); };
+
+// ======================================================================
+// The colours you pick (roles). [key, label, hint, allowsTransparency]
+// ======================================================================
+const ROLE_GROUPS = [
+  { title: "Backgrounds", open: true, roles: [
+    ["editorBg", "Editor", "Where you read and write code"],
+    ["sideBg", "Sidebar", "The file list, and the Claude Code panel behind the chat"],
+    ["activityBg", "Activity bar & title bar", "The icon strip on the far left and the top bar"],
+    ["tabStrip", "Tab strip", "Behind the file tabs"],
+    ["panelBg", "Terminal & bottom panel", ""],
+    ["statusBg", "Status bar", "The thin bar along the bottom"],
+    ["inputBg", "Typing boxes", "Search boxes and the Claude Code chat box. Always solid."],
+    ["popupBg", "Popups & menus", "Autocomplete, hovers and the / command menu. Always solid."],
+  ]},
+  { title: "Text & accents", open: true, roles: [
+    ["text", "Main text", ""],
+    ["dim", "Secondary text", "Inactive tabs, descriptions, breadcrumbs"],
+    ["lineNumber", "Line numbers", ""],
+    ["accent", "Accent", "Cursor, buttons, badges, active markers"],
+    ["selection", "Selected text", "", true],
+    ["lineHighlight", "Current line", "The band behind the line you're on", true],
+    ["border", "Borders & dividers", "", true],
+  ]},
+  { title: "Code colours", open: true, roles: [
+    ["keywords", "Keywords", "function, const, return, if"],
+    ["strings", "Strings", "Text in quotes"],
+    ["functions", "Functions", "Function and method names"],
+    ["variables", "Variables", ""],
+    ["numbers", "Numbers", "Also bold text in Markdown"],
+    ["types", "Types & classes", "Map, Promise, class names"],
+    ["comments", "Comments", ""],
+    ["tags", "HTML / JSX tags", "<div>, <Button>, CSS property names"],
+    ["attributes", "Attributes", "className=, href="],
+    ["headings", "Markdown headings", "# Headings in .md files"],
+  ]},
+  { title: "Terminal colours", open: false, roles: [
+    ["tRed", "Red", "Errors"], ["tGreen", "Green", "Success"], ["tYellow", "Yellow", "Warnings"],
+    ["tBlue", "Blue", ""], ["tMagenta", "Magenta", ""], ["tCyan", "Cyan", "Links and URLs"],
+  ]},
+];
+const ROLE_INFO = {};
+ROLE_GROUPS.forEach(g => g.roles.forEach(([k, label, hint, alpha]) => { ROLE_INFO[k] = { label, hint, alpha: !!alpha }; }));
+const ROLE_KEYS = Object.keys(ROLE_INFO);
+
+// ======================================================================
+// Presets. A plain string is solid; [colour, opacity%] is see-through.
+// ======================================================================
+const PRESETS = {
+  "Pastel": { opts: { italicComments: true, tabLine: true, sidebarSel: "tint" }, roles: {
+    editorBg: "#1f1d2e", sideBg: "#1b1a29", activityBg: "#181726", tabStrip: "#1b1a29", panelBg: "#1b1a29", statusBg: "#181726",
+    inputBg: "#262438", popupBg: "#262438", text: "#e4def7", dim: "#8e88b0", lineNumber: "#5d5880", accent: "#c9b8ff",
+    selection: ["#c9b8ff", 20], lineHighlight: ["#c9b8ff", 5], border: ["#ffffff", 6],
+    keywords: "#ffb3c7", strings: "#a8e6cf", functions: "#a9d4ff", variables: "#e4def7", numbers: "#ffc8a8", types: "#f6e3a1",
+    comments: "#7b7699", tags: "#ffb3c7", attributes: "#f6e3a1", headings: "#c9b8ff",
+    tRed: "#ff9fb2", tGreen: "#a8e6cf", tYellow: "#f6e3a1", tBlue: "#a9d4ff", tMagenta: "#d9c2ff", tCyan: "#9ee6e6" } },
+  "Glass": { opts: { italicComments: true, tabLine: true, sidebarSel: "tint" }, roles: {
+    editorBg: "#1c1c1e", sideBg: "#202022", activityBg: "#19191b", tabStrip: "#19191b", panelBg: "#19191b", statusBg: "#19191b",
+    inputBg: "#2a2a2d", popupBg: "#2c2c2e", text: "#e5e5ea", dim: "#8e8e93", lineNumber: "#4a4a4f", accent: "#0a84ff",
+    selection: ["#0a84ff", 25], lineHighlight: ["#ffffff", 3], border: ["#ffffff", 8],
+    keywords: "#ff7ab2", strings: "#ff8170", functions: "#7ab8ff", variables: "#e5e5ea", numbers: "#d9c97c", types: "#b281eb",
+    comments: "#7f8c98", tags: "#ff7ab2", attributes: "#d9c97c", headings: "#7ab8ff",
+    tRed: "#ff6961", tGreen: "#30d158", tYellow: "#ffd60a", tBlue: "#0a84ff", tMagenta: "#bf5af2", tCyan: "#64d2ff" } },
+  "Ocean": { opts: { italicComments: false, tabLine: false, sidebarSel: "tint" }, roles: {
+    editorBg: "#202a44", sideBg: "#24485a", activityBg: "#20404f", tabStrip: "#4f5b7c", panelBg: "#1c2540", statusBg: "#2d4f86",
+    inputBg: "#2a3656", popupBg: "#2a3656", text: "#eef2fa", dim: "#a9b6cc", lineNumber: "#6c7896", accent: "#82aaff",
+    selection: ["#82aaff", 25], lineHighlight: ["#ffffff", 4], border: ["#ffffff", 10],
+    keywords: "#c792ea", strings: "#7ec8ff", functions: "#82aaff", variables: "#eef2fa", numbers: "#ffb86c", types: "#ffd75e",
+    comments: "#8fe388", tags: "#ff6b8b", attributes: "#ffd75e", headings: "#82aaff",
+    tRed: "#ff6b8b", tGreen: "#8fe388", tYellow: "#ffd75e", tBlue: "#82aaff", tMagenta: "#c792ea", tCyan: "#7ec8ff" } },
+  "Nordic Frost": { opts: { italicComments: false, tabLine: false, sidebarSel: "solid" }, roles: {
+    editorBg: "#2e3440", sideBg: "#2e3440", activityBg: "#2e3440", tabStrip: "#2e3440", panelBg: "#2e3440", statusBg: "#3b4252",
+    inputBg: "#3b4252", popupBg: "#3b4252", text: "#d8dee9", dim: "#8a93a5", lineNumber: "#4c566a", accent: "#88c0d0",
+    selection: ["#434c5e", 80], lineHighlight: ["#3b4252", 100], border: ["#3b4252", 100],
+    keywords: "#81a1c1", strings: "#a3be8c", functions: "#88c0d0", variables: "#d8dee9", numbers: "#b48ead", types: "#8fbcbb",
+    comments: "#616e88", tags: "#8fbcbb", attributes: "#8fbcbb", headings: "#88c0d0",
+    tRed: "#bf616a", tGreen: "#a3be8c", tYellow: "#ebcb8b", tBlue: "#81a1c1", tMagenta: "#b48ead", tCyan: "#88c0d0" } },
+  "Neon Night": { opts: { italicComments: true, tabLine: true, sidebarSel: "tint" }, roles: {
+    editorBg: "#070b24", sideBg: "#080c27", activityBg: "#060920", tabStrip: "#0b0e2e", panelBg: "#060920", statusBg: "#1c1452",
+    inputBg: "#121845", popupBg: "#141a45", text: "#d6e4ff", dim: "#7a86b8", lineNumber: "#c2185b", accent: "#ff2e88",
+    selection: ["#ff2e88", 25], lineHighlight: ["#24154a", 100], border: ["#ffffff", 6],
+    keywords: "#ff2e88", strings: "#ffe14d", functions: "#ffe14d", variables: "#22d3ff", numbers: "#ff2e88", types: "#c86bff",
+    comments: "#2c9cff", tags: "#ff2e88", attributes: "#ffe14d", headings: "#22d3ff",
+    tRed: "#ff2e88", tGreen: "#3cf2a8", tYellow: "#ffe14d", tBlue: "#2c9cff", tMagenta: "#c86bff", tCyan: "#22d3ff" } },
+  "Soft Light": { opts: { italicComments: true, tabLine: true, sidebarSel: "tint" }, roles: {
+    editorBg: "#eceef2", sideBg: "#e3e6ec", activityBg: "#dcdfe6", tabStrip: "#dfe2e8", panelBg: "#e6e8ed", statusBg: "#d6dae2",
+    inputBg: "#fbfbfc", popupBg: "#f6f7f9", text: "#2a2f3a", dim: "#636b78", lineNumber: "#a0a6b3", accent: "#3b6fd8",
+    selection: ["#3b6fd8", 22], lineHighlight: ["#000000", 4], border: ["#000000", 9],
+    keywords: "#a03dbf", strings: "#2f7d3a", functions: "#2f62c9", variables: "#2a2f3a", numbers: "#b8590e", types: "#0f7c80",
+    comments: "#8a919e", tags: "#c2364f", attributes: "#b8590e", headings: "#2f62c9",
+    tRed: "#c2364f", tGreen: "#2f7d3a", tYellow: "#a07400", tBlue: "#2f62c9", tMagenta: "#a03dbf", tCyan: "#0f7c80" } },
+};
+
+function normRoles(src) {
+  const out = {};
+  for (const [k, v] of Object.entries(src)) out[k] = Array.isArray(v) ? { c: v[0], a: v[1] } : { c: v, a: 100 };
+  return out;
+}
+
+// ======================================================================
+// State
+// ======================================================================
+let state = freshState("Pastel");
+function freshState(presetName) {
+  const p = PRESETS[presetName];
+  return { roles: normRoles(p.roles), opts: Object.assign({ base: "auto", activate: "custom" }, p.opts), overrides: {} };
+}
+function roleHex(k) { const r = state.roles[k]; return ROLE_INFO[k].alpha ? withAlpha(r.c, r.a / 100) : r.c; }
+function currentBase() {
+  if (BASES[state.opts.base]) return BASES[state.opts.base];
+  return lum(state.roles.editorBg.c) < 0.25 ? BASES.dark : BASES.light;
+}
+function isDark() { return currentBase().dark; }
+
+// ======================================================================
+// Turn your picks into every VS Code colour setting
+// ======================================================================
+function firstReadable(bg, candidates, min) {
+  for (const c of candidates) if (contrast(solidOf(c), bg) >= min) return c;
+  return onColor(bg);
+}
+function generateBase() {
+  const S = k => state.roles[k].c, R = roleHex;
+  const dark = isDark();
+  const acc = S("accent"), onAcc = onColor(acc), text = S("text"), dim = S("dim");
+  const solidSel = state.opts.sidebarSel === "solid";
+  const tabInactiveFg = firstReadable(S("tabStrip"), [dim, withAlpha(text, 0.7), text], 3);
+  const statusFg = firstReadable(S("statusBg"), [text], 4.5);
+  const activityIcon = firstReadable(S("activityBg"), [acc, text], 3);
+  const ui = {
+    "foreground": text, "descriptionForeground": dim, "icon.foreground": text,
+    "focusBorder": withAlpha(acc, 0.5), "textLink.foreground": acc, "textLink.activeForeground": acc,
+    "editor.background": S("editorBg"), "editor.foreground": text, "editorGutter.background": S("editorBg"),
+    "editorLineNumber.foreground": S("lineNumber"), "editorLineNumber.activeForeground": acc,
+    "editor.lineHighlightBackground": R("lineHighlight"), "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": R("selection"), "editor.inactiveSelectionBackground": withAlpha(solidOf(R("selection")), alphaOf(R("selection")) * 0.6),
+    "editor.findMatchBackground": withAlpha(acc, 0.35), "editor.findMatchHighlightBackground": withAlpha(acc, 0.18),
+    "editorCursor.foreground": acc,
+    "editorIndentGuide.background1": withAlpha(text, 0.07), "editorIndentGuide.activeBackground1": withAlpha(acc, 0.45),
+    "editorGroup.border": R("border"), "breadcrumb.background": S("editorBg"), "minimap.background": S("editorBg"),
+    "editorGroupHeader.tabsBackground": S("tabStrip"),
+    "tab.activeBackground": S("editorBg"), "tab.inactiveBackground": S("tabStrip"),
+    "tab.activeForeground": text, "tab.inactiveForeground": tabInactiveFg,
+    "tab.border": "#00000000", "tab.activeBorderTop": state.opts.tabLine ? acc : "#00000000",
+    "sideBar.background": S("sideBg"), "sideBar.foreground": text, "sideBar.border": R("border"),
+    "sideBarSectionHeader.background": S("sideBg"), "sideBarTitle.foreground": text,
+    "activityBar.background": S("activityBg"), "activityBar.foreground": activityIcon,
+    "activityBar.inactiveForeground": withAlpha(text, 0.45), "activityBar.activeBorder": acc,
+    "activityBar.border": R("border"),
+    "activityBarBadge.background": acc, "activityBarBadge.foreground": onAcc,
+    "titleBar.activeBackground": S("activityBg"), "titleBar.inactiveBackground": S("activityBg"),
+    "titleBar.activeForeground": text, "titleBar.border": R("border"),
+    "list.hoverBackground": withAlpha(text, 0.07),
+    "list.activeSelectionBackground": solidSel ? acc : withAlpha(acc, 0.2),
+    "list.activeSelectionForeground": solidSel ? onAcc : text,
+    "list.inactiveSelectionBackground": solidSel ? mix(S("sideBg"), acc, 0.3) : withAlpha(acc, 0.12),
+    "list.inactiveSelectionForeground": text,
+    "list.highlightForeground": acc, "list.focusOutline": "#00000000",
+    "editorWidget.background": S("popupBg"), "editorWidget.border": R("border"),
+    "editorSuggestWidget.background": S("popupBg"), "editorSuggestWidget.border": R("border"),
+    "editorSuggestWidget.foreground": text, "editorSuggestWidget.selectedBackground": withAlpha(acc, 0.22),
+    "editorHoverWidget.background": S("popupBg"), "editorHoverWidget.border": R("border"),
+    "quickInput.background": S("popupBg"), "quickInputList.focusBackground": withAlpha(acc, 0.22),
+    "widget.border": R("border"), "widget.shadow": dark ? "#00000066" : "#0000002e",
+    "menu.background": S("popupBg"), "menu.foreground": text, "menu.border": R("border"),
+    "menu.selectionBackground": mix(S("popupBg"), acc, 0.25), "menu.selectionForeground": text,
+    "input.background": S("inputBg"), "input.foreground": text, "input.border": withAlpha(acc, 0.35),
+    "input.placeholderForeground": dim,
+    "dropdown.background": S("inputBg"), "dropdown.listBackground": S("popupBg"), "dropdown.border": withAlpha(acc, 0.35),
+    "button.background": acc, "button.foreground": onAcc, "button.hoverBackground": mix(acc, dark ? "#ffffff" : "#000000", 0.15),
+    "badge.background": acc, "badge.foreground": onAcc,
+    "textCodeBlock.background": mix(S("editorBg"), text, 0.08), "textBlockQuote.background": mix(S("editorBg"), text, 0.05),
+    "panel.background": S("panelBg"), "panel.border": R("border"),
+    "panelTitle.activeForeground": text, "panelTitle.activeBorder": acc, "panelTitle.inactiveForeground": dim,
+    "terminal.background": S("panelBg"), "terminal.foreground": text,
+    "terminalCursor.foreground": acc, "terminal.selectionBackground": R("selection"),
+    "terminal.ansiRed": S("tRed"), "terminal.ansiGreen": S("tGreen"), "terminal.ansiYellow": S("tYellow"),
+    "terminal.ansiBlue": S("tBlue"), "terminal.ansiMagenta": S("tMagenta"), "terminal.ansiCyan": S("tCyan"),
+    "scrollbarSlider.background": withAlpha(text, 0.12), "scrollbarSlider.hoverBackground": withAlpha(text, 0.2),
+    "scrollbarSlider.activeBackground": withAlpha(text, 0.28),
+    "statusBar.background": S("statusBg"), "statusBar.foreground": statusFg, "statusBar.border": R("border"),
+    "statusBar.noFolderBackground": S("statusBg"),
+    "statusBarItem.remoteBackground": acc, "statusBarItem.remoteForeground": onAcc,
+  };
+  const tokens = {
+    "strings": S("strings"), "keywords": S("keywords"), "functions": S("functions"),
+    "numbers": S("numbers"), "types": S("types"), "variables": S("variables"),
+    "textMateRules": [
+      { scope: "comment", settings: { foreground: S("comments"), fontStyle: state.opts.italicComments ? "italic" : "" } },
+      { scope: ["storage.type", "storage.modifier", "constant.language"], settings: { foreground: S("keywords") } },
+      { scope: ["entity.name.tag", "support.class.component", "support.type.property-name"], settings: { foreground: S("tags") } },
+      { scope: "entity.other.attribute-name", settings: { foreground: S("attributes") } },
+      { scope: "markup.heading", settings: { foreground: S("headings"), fontStyle: "bold" } },
+      { scope: "markup.bold", settings: { foreground: S("numbers"), fontStyle: "bold" } },
+      { scope: "markup.italic", settings: { foreground: S("strings"), fontStyle: "italic" } },
+      { scope: "markup.inline.raw", settings: { foreground: S("types") } },
+      { scope: "punctuation.definition.list", settings: { foreground: acc } },
+      { scope: "markup.underline.link", settings: { foreground: S("functions") } },
+    ],
+  };
+  const b = currentBase();
+  return { ui, tokens, base: b.name, selector: selectorFor(b), baseLabel: b.label, dark };
+}
+function generate() {
+  const g = generateBase();
+  g.generatedUi = Object.assign({}, g.ui);
+  for (const [k, v] of Object.entries(state.overrides)) g.ui[k] = v;
+  return g;
+}
+
+// ======================================================================
+// Reading an existing settings.json (VS Code allows comments and trailing commas)
+// ======================================================================
+function stripJsonc(src) {
+  let out = "", i = 0, inStr = false;
+  const n = src.length;
+  while (i < n) {
+    const ch = src[i], nx = src[i + 1];
+    if (inStr) {
+      out += ch;
+      if (ch === "\\") { out += src[i + 1] || ""; i += 2; continue; }
+      if (ch === '"') inStr = false;
+      i++; continue;
+    }
+    if (ch === '"') { inStr = true; out += ch; i++; continue; }
+    if (ch === "/" && nx === "/") { while (i < n && src[i] !== "\n") i++; continue; }
+    if (ch === "/" && nx === "*") { i += 2; while (i < n && !(src[i] === "*" && src[i + 1] === "/")) i++; i += 2; continue; }
+    out += ch; i++;
+  }
+  // remove trailing commas before } or ]
+  let res = ""; inStr = false;
+  for (let j = 0; j < out.length; j++) {
+    const ch = out[j];
+    if (inStr) { res += ch; if (ch === "\\") { res += out[j + 1] || ""; j++; } else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') { inStr = true; res += ch; continue; }
+    if (ch === ",") {
+      let k = j + 1; while (k < out.length && /\s/.test(out[k])) k++;
+      if (out[k] === "}" || out[k] === "]") continue;
+    }
+    res += ch;
+  }
+  return res;
+}
+function parseSettings(text) {
+  if (!text.trim()) return { obj: null };
+  try {
+    const obj = JSON.parse(stripJsonc(text));
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { error: "it should start with { and end with }." };
+    return { obj };
+  } catch (e) {
+    let msg = e.message.replace(/^JSON\.parse: /, "");
+    return { error: msg + ". Check for a missing comma or quote near that spot." };
+  }
+}
+
+// ======================================================================
+// Build the complete settings.json
+// ======================================================================
+function buildOutput(gen, imported) {
+  const src = imported || {};
+  const out = {};
+  for (const k of Object.keys(CLAUDE_DEFAULTS)) out[k] = (k in src) ? src[k] : CLAUDE_DEFAULTS[k];
+  for (const k of Object.keys(src)) if (k.startsWith("claudeCode.") && !(k in out)) out[k] = src[k];
+  const kept = [];
+  for (const k of Object.keys(src)) {
+    if (k.startsWith("claudeCode.") || MANAGED.has(k)) continue;
+    out[k] = src[k]; kept.push(k);
+  }
+  const srcCc = (src["workbench.colorCustomizations"] && typeof src["workbench.colorCustomizations"] === "object") ? src["workbench.colorCustomizations"] : {};
+  const srcTc = (src["editor.tokenColorCustomizations"] && typeof src["editor.tokenColorCustomizations"] === "object") ? src["editor.tokenColorCustomizations"] : {};
+  const removed = new Set();
+  for (const k of [...Object.keys(srcCc), ...Object.keys(srcTc)]) {
+    if (k !== "[Abyss]" && k !== gen.selector) removed.add(/^\[.*\]$/.test(k) ? blockLabel(k) : k);
+  }
+  out["workbench.colorTheme"] = state.opts.activate === "abyss" ? "Abyss" : gen.base;
+  out["workbench.colorCustomizations"] = { "[Abyss]": srcCc["[Abyss]"] || ABYSS_UI, [gen.selector]: gen.ui };
+  out["editor.tokenColorCustomizations"] = { "[Abyss]": srcTc["[Abyss]"] || ABYSS_TOKENS, [gen.selector]: gen.tokens };
+  return { out, kept, removed: [...removed] };
+}
+function inline(v) {
+  if (Array.isArray(v)) return "[" + v.map(inline).join(", ") + "]";
+  if (v && typeof v === "object") return "{ " + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ": " + inline(x)).join(", ") + " }";
+  return JSON.stringify(v);
+}
+function fmt(v, ind, key) {
+  ind = ind || 0;
+  const pad = " ".repeat(ind), pad2 = " ".repeat(ind + 2);
+  if (Array.isArray(v)) {
+    if (!v.length) return "[]";
+    if (key === "textMateRules") return "[\n" + v.map(x => pad2 + inline(x)).join(",\n") + "\n" + pad + "]";
+    return "[\n" + v.map(x => pad2 + fmt(x, ind + 2)).join(",\n") + "\n" + pad + "]";
+  }
+  if (v && typeof v === "object") {
+    const e = Object.entries(v);
+    if (!e.length) return "{}";
+    return "{\n" + e.map(([k, x]) => pad2 + JSON.stringify(k) + ": " + fmt(x, ind + 2, k)).join(",\n") + "\n" + pad + "}";
+  }
+  return JSON.stringify(v);
+}
+
+// ======================================================================
+// Load colours back from a theme block in a pasted file
+// ======================================================================
+function loadFromBlock(ui, tok) {
+  ui = ui || {}; tok = tok || {};
+  const roles = JSON.parse(JSON.stringify(state.roles));
+  const pick = (...keys) => { for (const k of keys) if (parseHex(ui[k])) return ui[k]; return null; };
+  const map = {
+    editorBg: ["editor.background"], sideBg: ["sideBar.background"], activityBg: ["activityBar.background", "titleBar.activeBackground"],
+    tabStrip: ["editorGroupHeader.tabsBackground"], panelBg: ["panel.background", "terminal.background"], statusBg: ["statusBar.background"],
+    inputBg: ["input.background"], popupBg: ["editorWidget.background", "editorSuggestWidget.background", "quickInput.background"],
+    text: ["foreground", "editor.foreground"], dim: ["descriptionForeground", "tab.inactiveForeground"],
+    lineNumber: ["editorLineNumber.foreground"], accent: ["activityBarBadge.background", "button.background", "editorCursor.foreground"],
+    selection: ["editor.selectionBackground"], lineHighlight: ["editor.lineHighlightBackground"], border: ["editorGroup.border", "sideBar.border", "widget.border"],
+    tRed: ["terminal.ansiRed"], tGreen: ["terminal.ansiGreen"], tYellow: ["terminal.ansiYellow"],
+    tBlue: ["terminal.ansiBlue"], tMagenta: ["terminal.ansiMagenta"], tCyan: ["terminal.ansiCyan"],
+  };
+  // backgrounds first, so see-through values can be made solid against the editor colour
+  const order = ["editorBg", ...Object.keys(map).filter(k => k !== "editorBg")];
+  for (const k of order) {
+    const v = pick(...map[k]);
+    if (!v) continue;
+    if (ROLE_INFO[k].alpha) roles[k] = { c: solidOf(v), a: Math.round(alphaOf(v) * 100) };
+    else roles[k] = { c: alphaOf(v) < 0.998 ? over(v, roles.editorBg.c) : solidOf(v), a: 100 };
+  }
+  for (const k of ["keywords", "strings", "functions", "variables", "numbers", "types"]) if (parseHex(tok[k])) roles[k] = { c: solidOf(tok[k]), a: 100 };
+  const rules = Array.isArray(tok.textMateRules) ? tok.textMateRules : [];
+  const ruleFor = scope => rules.find(r => r && r.settings && r.settings.foreground && [].concat(r.scope || []).some(s => String(s).split(/[\s,]+/).includes(scope)));
+  const opts = Object.assign({}, state.opts);
+  const ruleMap = { comments: "comment", tags: "entity.name.tag", attributes: "entity.other.attribute-name", headings: "markup.heading" };
+  for (const [k, scope] of Object.entries(ruleMap)) {
+    const r = ruleFor(scope);
+    if (r && parseHex(r.settings.foreground)) roles[k] = { c: solidOf(r.settings.foreground), a: 100 };
+  }
+  const cr = ruleFor("comment");
+  if (cr) opts.italicComments = /italic/.test(cr.settings.fontStyle || "");
+  else if (parseHex(tok.comments)) { roles.comments = { c: solidOf(tok.comments), a: 100 }; }
+  if (ui["tab.activeBorderTop"]) opts.tabLine = parseHex(ui["tab.activeBorderTop"]) ? alphaOf(ui["tab.activeBorderTop"]) > 0.05 : false;
+  if (ui["list.activeSelectionBackground"] && parseHex(ui["list.activeSelectionBackground"])) opts.sidebarSel = alphaOf(ui["list.activeSelectionBackground"]) > 0.9 ? "solid" : "tint";
+  return { roles, opts };
+}
+
+// ======================================================================
+// Page wiring
+// ======================================================================
+const $ = id => document.getElementById(id);
+let importResult = { obj: null };
+let lastGen = null;
+
+function buildPresetChips() {
+  const box = $("presets");
+  for (const name of Object.keys(PRESETS)) {
+    const b = document.createElement("button");
+    b.className = "small"; b.textContent = name;
+    b.addEventListener("click", () => { state = Object.assign(freshState(name), { opts: Object.assign({}, freshState(name).opts, { base: "auto", activate: state.opts.activate }) }); refreshControls(); update(); });
+    box.appendChild(b);
+  }
+}
+
+function roleRow(k) {
+  const info = ROLE_INFO[k];
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = `<div><label for="r-${k}">${info.label}</label>${info.hint ? `<small>${info.hint.replace(/</g, "&lt;")}</small>` : ""}</div>
+    <div class="pick"><input type="color" id="r-${k}"><input type="text" id="h-${k}" spellcheck="false"></div>
+    ${info.alpha ? `<div class="alpha">Opacity <input type="range" min="0" max="100" id="a-${k}"><span id="av-${k}"></span></div>` : ""}`;
+  const col = row.querySelector(`#r-${k}`), hex = row.querySelector(`#h-${k}`), al = row.querySelector(`#a-${k}`);
+  col.addEventListener("input", () => { state.roles[k].c = col.value; syncRow(k); update(); });
+  hex.addEventListener("change", () => {
+    const p = parseHex(hex.value);
+    if (p) { state.roles[k].c = toHex({ r: p.r, g: p.g, b: p.b, a: 1 }); if (info.alpha && p.a < 0.998) state.roles[k].a = Math.round(p.a * 100); }
+    syncRow(k); update();
+  });
+  if (al) al.addEventListener("input", () => { state.roles[k].a = +al.value; syncRow(k); update(); });
+  return row;
+}
+function syncRow(k) {
+  const r = state.roles[k];
+  $("r-" + k).value = r.c;
+  $("h-" + k).value = ROLE_INFO[k].alpha ? roleHex(k) : r.c;
+  if (ROLE_INFO[k].alpha) { $("a-" + k).value = r.a; $("av-" + k).textContent = r.a + "%"; }
+}
+function buildRoleControls() {
+  const host = $("roleGroups");
+  for (const g of ROLE_GROUPS) {
+    const d = document.createElement("details");
+    d.className = "card"; d.open = g.open;
+    d.innerHTML = `<summary>${g.title}</summary>`;
+    g.roles.forEach(([k]) => d.appendChild(roleRow(k)));
+    host.appendChild(d);
+  }
+}
+function refreshControls() {
+  ROLE_KEYS.forEach(syncRow);
+  $("optItalic").checked = !!state.opts.italicComments;
+  $("optTabLine").checked = !!state.opts.tabLine;
+  $("optSidebarSel").value = state.opts.sidebarSel;
+  $("optBase").value = state.opts.base;
+  $("optActivate").value = state.opts.activate;
+}
+
+const CODE = [
+  [["c", "// Wait until typing stops, then run fn"]],
+  [["k", "function"], ["", " "], ["f", "debounce"], ["", "("], ["v", "fn"], ["", ", "], ["v", "wait"], ["", " = "], ["n", "200"], ["", ") {"]],
+  [["", "  "], ["k", "let"], ["", " "], ["v", "timer"], ["", ";"]],
+  [["", "  "], ["k", "return"], ["", " (..."], ["v", "args"], ["", ") => {"]],
+  [["", "    "], ["f", "clearTimeout"], ["", "("], ["v", "timer", "sel"], ["", ");"]],
+  [["", "    "], ["v", "timer"], ["", " = "], ["f", "setT"]],
+  [["", "  };"]],
+  [["", "}"]],
+  [],
+  [["k", "const"], ["", " "], ["v", "cache"], ["", " = "], ["k", "new"], ["", " "], ["ty", "Map"], ["", "();"]],
+  [["k", "const"], ["", " "], ["f", "Button"], ["", " = ({ "], ["v", "label"], ["", " }) => ("]],
+  [["", "  <"], ["tag", "button"], ["", " "], ["at", "className"], ["", "="], ["s", "\"primary\""], ["", ">{"], ["v", "label"], ["", "}</"], ["tag", "button"], ["", ">"]],
+  [["", ");"]],
+  [["k", "export"], ["", " "], ["k", "default"], ["", " "], ["f", "Button"], ["", ";"]],
+];
+const CUR_LINE = 5;
+function buildCode() {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  $("code").innerHTML = CODE.map((parts, i) => {
+    const body = parts.map(([cls, txt, extra]) => {
+      const inner = cls ? `<span class="tk-${cls}">${esc(txt)}</span>` : esc(txt);
+      return extra === "sel" ? `<span class="sel">${inner}</span>` : inner;
+    }).join("") + (i === CUR_LINE ? '<span class="cursor"></span>' : "");
+    return `<div class="m-ln${i === CUR_LINE ? " cur" : ""}"><span class="no">${i + 1}</span><span>${body}</span></div>`;
+  }).join("");
+}
+
+function applyPreview(gen) {
+  const m = $("mock");
+  for (const [k, v] of Object.entries(gen.ui)) if (typeof v === "string") m.style.setProperty("--c-" + k.replace(/\./g, "-"), v);
+  const t = gen.tokens;
+  m.style.setProperty("--t-keywords", t.keywords); m.style.setProperty("--t-strings", t.strings);
+  m.style.setProperty("--t-functions", t.functions); m.style.setProperty("--t-variables", t.variables);
+  m.style.setProperty("--t-numbers", t.numbers); m.style.setProperty("--t-types", t.types);
+  m.style.setProperty("--t-comments", state.roles.comments.c);
+  m.style.setProperty("--t-comments-style", state.opts.italicComments ? "italic" : "normal");
+  m.style.setProperty("--t-tags", state.roles.tags.c); m.style.setProperty("--t-attributes", state.roles.attributes.c);
+}
+
+function runChecks(gen) {
+  const S = k => state.roles[k].c, ui = gen.ui, eb = S("editorBg");
+  const solid = (key, bg) => over(ui[key], bg);
+  const w = [];
+  const chk = (fg, bg, min, msg) => { const r = contrast(fg, bg); if (r < min) w.push(`${msg} <span class="status">(${r.toFixed(1)}:1, aim for ${min}:1 or more)</span>`); };
+  chk(solid("editor.foreground", eb), eb, 4.5, "Main text is hard to read on the editor background.");
+  chk(solid("sideBar.foreground", S("sideBg")), S("sideBg"), 4.5, "Text in the sidebar and Claude Code panel is hard to read.");
+  chk(S("dim"), S("sideBg"), 3, "Secondary text is faint.");
+  chk(solid("input.foreground", S("inputBg")), S("inputBg"), 4.5, "Text in typing boxes (including the Claude Code chat box) is hard to read.");
+  chk(S("text"), S("popupBg"), 4.5, "Text in popups and the / command menu is hard to read.");
+  chk(solid("terminal.foreground", S("panelBg")), S("panelBg"), 4.5, "Terminal text is hard to read.");
+  chk(S("lineNumber"), eb, 1.6, "Line numbers almost disappear.");
+  for (const k of ["keywords", "strings", "functions", "variables", "numbers", "types", "tags", "attributes"]) chk(S(k), eb, 3, `${ROLE_INFO[k].label} are hard to see in code.`);
+  chk(S("comments"), eb, 2.2, "Comments are very faint.");
+  for (const k of ["tRed", "tGreen", "tYellow", "tBlue", "tMagenta", "tCyan"]) chk(S(k), S("panelBg"), 3, `Terminal ${ROLE_INFO[k].label.toLowerCase()} is hard to see.`);
+  if (contrast(S("inputBg"), S("sideBg")) < 1.08 && contrast(over(ui["input.border"], S("inputBg")), S("inputBg")) < 1.3)
+    w.push("The Claude Code chat box will blend into the background around it. Make <b>Typing boxes</b> a little lighter or darker.");
+  if (contrast(S("popupBg"), eb) < 1.06)
+    w.push("Popups and the / command menu look the same as the editor. Give <b>Popups &amp; menus</b> a slightly different shade.");
+  if (contrast(over(ui["editor.selectionBackground"], eb), eb) < 1.2) w.push("Selected text will be hard to spot. Raise its opacity or pick a stronger colour.");
+  if (contrast(over(ui["editor.lineHighlightBackground"], eb), eb) > 1.9) w.push("The current-line band is very strong and may make that line harder to read.");
+  $("checks").innerHTML = w.length ? `<ul class="warnings">${w.map(x => `<li>${x}</li>`).join("")}</ul>` : `<p class="allgood">✓ Everything is easy to read.</p>`;
+}
+
+function renderAdvanced(gen) {
+  const list = $("advList"), q = $("advSearch").value.trim().toLowerCase();
+  const keys = [...new Set([...Object.keys(gen.generatedUi), ...Object.keys(state.overrides)])].sort();
+  list.innerHTML = "";
+  let shown = 0;
+  for (const k of keys) {
+    if (q && !k.toLowerCase().includes(q)) continue;
+    const v = gen.ui[k];
+    if (!parseHex(v)) continue;
+    shown++;
+    const changed = k in state.overrides;
+    const row = document.createElement("div");
+    row.className = "adv-row" + (changed ? " changed" : "");
+    row.innerHTML = `<code>${k}</code><div class="pick"><input type="color"><input type="number" min="0" max="100" title="Opacity %"><button class="small reset" title="Back to the worked-out value">↺</button></div>`;
+    const [col, al] = row.querySelectorAll("input"), reset = row.querySelector("button");
+    col.value = solidOf(v); al.value = Math.round(alphaOf(v) * 100);
+    const set = () => {
+      state.overrides[k] = withAlpha(col.value, Math.max(0, Math.min(100, +al.value || 0)) / 100);
+      row.classList.add("changed"); update({ skipAdvanced: true }); updateAdvCount();
+    };
+    col.addEventListener("input", set); al.addEventListener("change", set);
+    reset.addEventListener("click", () => { delete state.overrides[k]; update(); });
+    list.appendChild(row);
+  }
+  if (!shown) list.innerHTML = `<div class="adv-row"><span class="status">Nothing matches.</span></div>`;
+  updateAdvCount();
+}
+function updateAdvCount() {
+  const n = Object.keys(state.overrides).length;
+  $("advCount").textContent = n ? `${n} setting${n > 1 ? "s" : ""} fine-tuned` : "No fine-tunes";
+}
+
+function describeImport() {
+  const st = $("importStatus"), bar = $("loadBar"), sel = $("loadSelect");
+  bar.hidden = true;
+  if (importResult.error) { st.className = "status bad"; st.textContent = "Couldn't read that: " + importResult.error + " The output below doesn't include your other settings until this is fixed."; return; }
+  if (!importResult.obj) { st.className = "status"; st.textContent = ""; return; }
+  const cc = importResult.obj["workbench.colorCustomizations"] || {};
+  const blocks = Object.keys(cc).filter(k => /^\[.*\]$/.test(k) && cc[k] && typeof cc[k] === "object");
+  if (blocks.length) {
+    sel.innerHTML = blocks.map(b => `<option value="${b.replace(/"/g, "&quot;")}">${blockLabel(b).replace(/</g, "&lt;")}</option>`).join("");
+    const ours = Object.values(BASES).flatMap(x => [x.name, ...x.aliases]);
+    const preferred = blocks.find(b => b.slice(1, -1).split("][").some(n => ours.includes(n)));
+    if (preferred) sel.value = preferred;
+    bar.hidden = false;
+  }
+}
+function describeMerge(res) {
+  if (!importResult.obj) return;
+  const st = $("importStatus");
+  const parts = [];
+  parts.push(res.kept.length ? `Keeping ${res.kept.length} other setting${res.kept.length > 1 ? "s" : ""}: ${res.kept.slice(0, 8).join(", ")}${res.kept.length > 8 ? "…" : ""}.` : "No other settings to keep.");
+  if (res.removed.length) parts.push(`Replacing old theme colours for: ${res.removed.join(", ")}.`);
+  st.className = "status ok"; st.textContent = "✓ Read your settings. " + parts.join(" ");
+}
+
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable; fine */ } }, 300);
+}
+function restore() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (s && s.roles && s.opts) {
+      const base = freshState("Pastel");
+      for (const k of ROLE_KEYS) if (s.roles[k] && parseHex(s.roles[k].c)) base.roles[k] = { c: solidOf(s.roles[k].c), a: +s.roles[k].a || 0 };
+      Object.assign(base.opts, s.opts);
+      base.overrides = s.overrides && typeof s.overrides === "object" ? s.overrides : {};
+      state = base;
+    }
+  } catch (e) { /* ignore */ }
+}
+
+function update(opts) {
+  opts = opts || {};
+  const gen = generate();
+  lastGen = gen;
+  applyPreview(gen);
+  runChecks(gen);
+  const res = buildOutput(gen, importResult.obj);
+  const text = fmt(res.out) + "\n";
+  $("output").value = text;
+  const os = $("outStatus");
+  try { JSON.parse(text); os.className = "status ok"; os.textContent = `✓ Valid · ${text.split("\n").length - 1} lines`; }
+  catch (e) { os.className = "status bad"; os.textContent = "Something went wrong building the file: " + e.message; }
+  describeMerge(res);
+  $("baseNote").textContent = `Your theme attaches to ${gen.baseLabel}. To see it, pick ${gen.baseLabel} in VS Code's theme list (⌘K ⌘T).`;
+  if (!opts.skipAdvanced && $("advanced").open) renderAdvanced(gen);
+  else updateAdvCount();
+  save();
+}
+
+function shuffle(light) {
+  const h = Math.floor(Math.random() * 360), s = 18 + Math.random() * 22;
+  const r = {};
+  if (!light) Object.assign(r, {
+    editorBg: hsl(h, s, 11), sideBg: hsl(h, s, 9), activityBg: hsl(h, s, 7), tabStrip: hsl(h, s, 8), panelBg: hsl(h, s, 8),
+    statusBg: hsl(h, s + 12, 15), inputBg: hsl(h, s, 17), popupBg: hsl(h, s, 15), text: hsl(h, 25, 90), dim: hsl(h, 14, 62),
+    lineNumber: hsl(h, 14, 34), accent: hsl(h, 80, 70), selection: [hsl(h, 80, 70), 25], lineHighlight: ["#ffffff", 4], border: ["#ffffff", 8],
+    keywords: hsl(h - 30, 75, 74), strings: hsl(h + 120, 55, 72), functions: hsl(h + 200, 75, 74), variables: hsl(h, 25, 88),
+    numbers: hsl(h + 40, 80, 74), types: hsl(h + 80, 65, 74), comments: hsl(h, 14, 50), tags: hsl(h + 330, 80, 72),
+    attributes: hsl(h + 55, 75, 74), headings: hsl(h, 80, 74),
+    tRed: hsl(355, 75, 68), tGreen: hsl(135, 55, 64), tYellow: hsl(48, 85, 66), tBlue: hsl(215, 80, 70), tMagenta: hsl(290, 65, 72), tCyan: hsl(185, 65, 64),
+  });
+  else Object.assign(r, {
+    editorBg: hsl(h, s, 93), sideBg: hsl(h, s, 89), activityBg: hsl(h, s, 85), tabStrip: hsl(h, s, 87), panelBg: hsl(h, s, 90),
+    statusBg: hsl(h, s + 8, 83), inputBg: hsl(h, 20, 98), popupBg: hsl(h, 20, 96), text: hsl(h, 25, 17), dim: hsl(h, 12, 40),
+    lineNumber: hsl(h, 12, 62), accent: hsl(h, 65, 44), selection: [hsl(h, 65, 44), 22], lineHighlight: ["#000000", 4], border: ["#000000", 9],
+    keywords: hsl(h - 30, 60, 40), strings: hsl(h + 120, 55, 30), functions: hsl(h + 200, 60, 38), variables: hsl(h, 25, 20),
+    numbers: hsl(h + 40, 75, 36), types: hsl(h + 80, 65, 30), comments: hsl(h, 10, 55), tags: hsl(h + 330, 65, 42),
+    attributes: hsl(h + 55, 70, 34), headings: hsl(h, 65, 40),
+    tRed: hsl(355, 65, 42), tGreen: hsl(135, 55, 30), tYellow: hsl(42, 90, 32), tBlue: hsl(215, 70, 42), tMagenta: hsl(290, 55, 42), tCyan: hsl(185, 70, 30),
+  });
+  state.roles = normRoles(r);
+  state.overrides = {};
+  refreshControls(); update();
+}
+
+async function copyOut() {
+  const t = $("output").value, os = $("outStatus");
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const ta = $("output"); ta.focus(); ta.select(); document.execCommand("copy"); }
+  os.className = "status ok"; os.textContent = "✓ Copied. In VS Code: select all, paste, save.";
+}
+function downloadOut() {
+  const blob = new Blob([$("output").value], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "settings.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function init() {
+  restore();
+  buildPresetChips();
+  buildRoleControls();
+  buildCode();
+  refreshControls();
+  $("optItalic").addEventListener("change", e => { state.opts.italicComments = e.target.checked; update(); });
+  $("optTabLine").addEventListener("change", e => { state.opts.tabLine = e.target.checked; update(); });
+  $("optSidebarSel").addEventListener("change", e => { state.opts.sidebarSel = e.target.value; update(); });
+  $("optBase").addEventListener("change", e => { state.opts.base = e.target.value; update(); });
+  $("optActivate").addEventListener("change", e => { state.opts.activate = e.target.value; update(); });
+  $("shuffleDark").addEventListener("click", () => shuffle(false));
+  $("shuffleLight").addEventListener("click", () => shuffle(true));
+  $("advanced").addEventListener("toggle", () => { if ($("advanced").open) renderAdvanced(lastGen || generate()); });
+  $("advSearch").addEventListener("input", () => renderAdvanced(lastGen || generate()));
+  $("advClear").addEventListener("click", () => { state.overrides = {}; update(); });
+  let t = null;
+  $("importBox").addEventListener("input", () => {
+    clearTimeout(t);
+    t = setTimeout(() => { importResult = parseSettings($("importBox").value); describeImport(); update(); }, 250);
+  });
+  $("loadBtn").addEventListener("click", () => {
+    const obj = importResult.obj; if (!obj) return;
+    const block = $("loadSelect").value;
+    const ui = (obj["workbench.colorCustomizations"] || {})[block] || {};
+    const tok = (obj["editor.tokenColorCustomizations"] || {})[block] || {};
+    const res = loadFromBlock(ui, tok);
+    state.roles = res.roles; state.opts = Object.assign(state.opts, res.opts); state.overrides = {};
+    // anything the roles can't reproduce exactly is kept as a fine-tune, so the theme looks the same as before
+    const g = generateBase();
+    for (const [k, v] of Object.entries(ui)) {
+      if (typeof v !== "string" || !parseHex(v)) continue;
+      if (!(k in g.ui) || !sameColour(g.ui[k], v)) state.overrides[k] = v;
+    }
+    // never bring back see-through typing boxes or menus
+    for (const k of ["input.background", "dropdown.background", "dropdown.listBackground", "menu.background", "editorWidget.background",
+                     "editorSuggestWidget.background", "editorHoverWidget.background", "quickInput.background"]) {
+      if (state.overrides[k] && alphaOf(state.overrides[k]) < 0.9) delete state.overrides[k];
+    }
+    refreshControls(); update();
+    const n = Object.keys(state.overrides).length;
+    $("importStatus").className = "status ok";
+    $("importStatus").textContent = `✓ Loaded colours from ${blockLabel(block)}.` + (n ? ` ${n} exact value${n > 1 ? "s were" : " was"} kept as fine-tunes (see "Fine-tune individual settings").` : "");
+  });
+  $("copyBtn").addEventListener("click", copyOut);
+  $("downloadBtn").addEventListener("click", downloadOut);
+  update();
+}
+init();
+</script>
+</body>
+</html>
