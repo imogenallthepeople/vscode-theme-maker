@@ -10,6 +10,7 @@
     --ui-dim: #9b9cad; --ui-line: #2d2e3a; --ui-accent: #8aa4ff; --ui-warn: #ffb454; --ui-ok: #5fd39a; --ui-bad: #ff6b7d;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--ui-bg); color: var(--ui-text);
     font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   header { padding: 20px 24px 4px; }
@@ -175,8 +176,13 @@
       <label class="opt">Base theme
         <select id="optBase"><option value="auto">Automatic</option><option value="dark">Dark Modern</option><option value="light">Light Modern</option><option value="dark2026">Dark 2026</option><option value="light2026">Light 2026</option></select></label>
       <p class="hint" id="baseNote" style="margin:2px 0 6px"></p>
-      <label class="opt">Turn on after pasting
+      <label class="opt">Add Claude Code settings <input type="checkbox" id="optClaude"></label>
+      <p class="hint" style="margin:0 0 6px">Opens Claude Code in the bottom panel and hides its welcome screen. Only useful if you have the Claude Code extension.</p>
+      <label class="opt">Keep an Abyss (Neon Night) theme too <input type="checkbox" id="optAbyss"></label>
+      <p class="hint" style="margin:0 0 6px">Adds a second look you can switch to by picking Abyss in VS Code's theme list.</p>
+      <label class="opt" id="activateRow" hidden>Turn on after pasting
         <select id="optActivate"><option value="custom">My custom theme</option><option value="abyss">Abyss (Neon Night)</option></select></label>
+      <p class="hint" style="margin:4px 0 0">These choices are remembered in this browser.</p>
     </div>
 
     <details class="card" id="advanced">
@@ -192,7 +198,7 @@
   <div class="col">
     <div class="sticky col">
       <div class="mock" id="mock">
-        <div class="m-title"><div class="m-dots"><i></i><i></i><i></i></div><span class="t">dayglass</span></div>
+        <div class="m-title"><div class="m-dots"><i></i><i></i><i></i></div><span class="t">my-project</span></div>
         <div class="m-body">
           <div class="m-act">
             <div class="ic on" title="Explorer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>
@@ -661,7 +667,7 @@ function normRoles(src) {
 let state = freshState("Pastel");
 function freshState(presetName) {
   const p = PRESETS[presetName];
-  return { roles: normRoles(p.roles), opts: Object.assign({ base: "auto", activate: "custom" }, p.opts), overrides: {} };
+  return { roles: normRoles(p.roles), opts: Object.assign({ base: "auto", activate: "custom", includeClaude: false, includeAbyss: false }, p.opts), overrides: {} };
 }
 function roleHex(k) { const r = state.roles[k]; return ROLE_INFO[k].alpha ? withAlpha(r.c, r.a / 100) : r.c; }
 function currentBase() {
@@ -817,7 +823,8 @@ function parseSettings(text) {
 function buildOutput(gen, imported) {
   const src = imported || {};
   const out = {};
-  for (const k of Object.keys(CLAUDE_DEFAULTS)) out[k] = (k in src) ? src[k] : CLAUDE_DEFAULTS[k];
+  // Claude Code lines go first: the defaults only if asked for, plus any the pasted file already has
+  if (state.opts.includeClaude) for (const k of Object.keys(CLAUDE_DEFAULTS)) out[k] = (k in src) ? src[k] : CLAUDE_DEFAULTS[k];
   for (const k of Object.keys(src)) if (k.startsWith("claudeCode.") && !(k in out)) out[k] = src[k];
   const kept = [];
   for (const k of Object.keys(src)) {
@@ -828,11 +835,12 @@ function buildOutput(gen, imported) {
   const srcTc = (src["editor.tokenColorCustomizations"] && typeof src["editor.tokenColorCustomizations"] === "object") ? src["editor.tokenColorCustomizations"] : {};
   const removed = new Set();
   for (const k of [...Object.keys(srcCc), ...Object.keys(srcTc)]) {
-    if (k !== "[Abyss]" && k !== gen.selector) removed.add(/^\[.*\]$/.test(k) ? blockLabel(k) : k);
+    if ((k !== "[Abyss]" || !state.opts.includeAbyss) && k !== gen.selector) removed.add(/^\[.*\]$/.test(k) ? blockLabel(k) : k);
   }
-  out["workbench.colorTheme"] = state.opts.activate === "abyss" ? "Abyss" : gen.base;
-  out["workbench.colorCustomizations"] = { "[Abyss]": srcCc["[Abyss]"] || ABYSS_UI, [gen.selector]: gen.ui };
-  out["editor.tokenColorCustomizations"] = { "[Abyss]": srcTc["[Abyss]"] || ABYSS_TOKENS, [gen.selector]: gen.tokens };
+  const abyss = !!state.opts.includeAbyss;
+  out["workbench.colorTheme"] = abyss && state.opts.activate === "abyss" ? "Abyss" : gen.base;
+  out["workbench.colorCustomizations"] = abyss ? { "[Abyss]": srcCc["[Abyss]"] || ABYSS_UI, [gen.selector]: gen.ui } : { [gen.selector]: gen.ui };
+  out["editor.tokenColorCustomizations"] = abyss ? { "[Abyss]": srcTc["[Abyss]"] || ABYSS_TOKENS, [gen.selector]: gen.tokens } : { [gen.selector]: gen.tokens };
   return { out, kept, removed: [...removed] };
 }
 function inline(v) {
@@ -910,7 +918,10 @@ function buildPresetChips() {
   for (const name of Object.keys(PRESETS)) {
     const b = document.createElement("button");
     b.className = "small"; b.textContent = name;
-    b.addEventListener("click", () => { state = Object.assign(freshState(name), { opts: Object.assign({}, freshState(name).opts, { base: "auto", activate: state.opts.activate }) }); refreshControls(); update(); });
+    b.addEventListener("click", () => {
+      const keep = { base: "auto", activate: state.opts.activate, includeClaude: state.opts.includeClaude, includeAbyss: state.opts.includeAbyss };
+      state = freshState(name); Object.assign(state.opts, keep); refreshControls(); update();
+    });
     box.appendChild(b);
   }
 }
@@ -955,6 +966,9 @@ function refreshControls() {
   $("optSidebarSel").value = state.opts.sidebarSel;
   $("optBase").value = state.opts.base;
   $("optActivate").value = state.opts.activate;
+  $("optClaude").checked = !!state.opts.includeClaude;
+  $("optAbyss").checked = !!state.opts.includeAbyss;
+  $("activateRow").hidden = !state.opts.includeAbyss;
 }
 
 const CODE = [
@@ -1073,7 +1087,8 @@ function describeMerge(res) {
   const st = $("importStatus");
   const parts = [];
   parts.push(res.kept.length ? `Keeping ${res.kept.length} other setting${res.kept.length > 1 ? "s" : ""}: ${res.kept.slice(0, 8).join(", ")}${res.kept.length > 8 ? "…" : ""}.` : "No other settings to keep.");
-  if (res.removed.length) parts.push(`Replacing old theme colours for: ${res.removed.join(", ")}.`);
+  if (res.removed.length) parts.push(`Replacing old theme colours for: ${res.removed.join(", ")}.` +
+    (res.removed.includes("Abyss") ? ` To keep your Abyss colours, tick "Keep an Abyss (Neon Night) theme too" in Options.` : ""));
   st.className = "status ok"; st.textContent = "✓ Read your settings. " + parts.join(" ");
 }
 
@@ -1082,6 +1097,7 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable; fine */ } }, 300);
 }
+window.addEventListener("pagehide", () => { clearTimeout(saveTimer); try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* fine */ } });
 function restore() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
@@ -1165,6 +1181,8 @@ function init() {
   $("optSidebarSel").addEventListener("change", e => { state.opts.sidebarSel = e.target.value; update(); });
   $("optBase").addEventListener("change", e => { state.opts.base = e.target.value; update(); });
   $("optActivate").addEventListener("change", e => { state.opts.activate = e.target.value; update(); });
+  $("optClaude").addEventListener("change", e => { state.opts.includeClaude = e.target.checked; update(); });
+  $("optAbyss").addEventListener("change", e => { state.opts.includeAbyss = e.target.checked; $("activateRow").hidden = !e.target.checked; update(); });
   $("shuffleDark").addEventListener("click", () => shuffle(false));
   $("shuffleLight").addEventListener("click", () => shuffle(true));
   $("advanced").addEventListener("toggle", () => { if ($("advanced").open) renderAdvanced(lastGen || generate()); });
