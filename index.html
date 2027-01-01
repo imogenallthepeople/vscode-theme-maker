@@ -16,7 +16,7 @@
   header { padding: 20px 24px 4px; }
   h1 { font-size: 21px; margin: 0 0 4px; letter-spacing: -0.01em; }
   header p { margin: 0; color: var(--ui-dim); max-width: 900px; }
-  .layout { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 20px; padding: 16px 24px 40px; align-items: start; }
+  .layout { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 20px; padding: 16px 24px 24px; align-items: start; }
   @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
   .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .card { background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 12px; padding: 14px 16px; }
@@ -56,6 +56,20 @@
   .warnings li { margin: 4px 0; color: var(--ui-warn); }
   .allgood { color: var(--ui-ok); font-size: 13px; margin: 0; }
   .sticky { position: sticky; top: 12px; }
+  .layout > .col:last-child { align-self: stretch; }
+  .bottom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; padding: 0 24px 90px; align-items: start; }
+  .bottom .full { grid-column: 1 / -1; }
+  @media (max-width: 1100px) { .bottom { grid-template-columns: 1fr; } }
+  .ready { position: fixed; right: 20px; bottom: 20px; width: 330px; max-width: calc(100vw - 40px); z-index: 50;
+    background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 12px; box-shadow: 0 10px 30px #0009; overflow: hidden; }
+  .ready-head { width: 100%; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 0; background: transparent;
+    padding: 9px 12px; font-size: 13px; font-weight: 600; text-align: left; color: var(--ui-ok); }
+  .ready-head:hover { background: var(--ui-panel2); }
+  .ready-head.warn { color: var(--ui-warn); }
+  .ready-head .chev { margin-left: auto; color: var(--ui-dim); font-weight: 400; }
+  .ready-body { max-height: 40vh; overflow: auto; padding: 0 12px 10px; border-top: 1px solid var(--ui-line); }
+  .ready-body .warnings { padding-top: 8px; }
+  .ready-body .allgood { padding-top: 8px; }
   @media (max-width: 1100px) { .sticky { position: static; } }
   .adv-list { max-height: 440px; overflow: auto; border: 1px solid var(--ui-line); border-radius: 8px; }
   .adv-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: center; padding: 6px 8px; border-top: 1px solid #ffffff08; }
@@ -262,13 +276,13 @@
         <div class="m-status"><span class="remote">⋈</span><span>⎇ main</span><span>⊗ 0  ⚠ 1</span><span class="grow"></span><span>Ln 5, Col 19</span><span>UTF-8</span><span>JavaScript</span></div>
       </div>
 
-      <div class="card">
-        <h2>Readability check</h2>
-        <div id="checks"></div>
-      </div>
     </div>
+  </div>
+</div>
 
-    <div class="card">
+<div class="bottom">
+
+    <div class="card full">
       <h2>How to use</h2>
       <ol class="steps">
         <li>In VS Code press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>P</kbd> and run <b>Preferences: Open User Settings (JSON)</b>.</li>
@@ -299,7 +313,11 @@
         <span class="status" id="outStatus"></span>
       </div>
     </div>
-  </div>
+</div>
+
+<div class="ready" id="readyPanel">
+  <button class="ready-head" id="readyToggle" aria-expanded="false"><span id="readySummary">Readability</span><span class="chev" id="readyChev">▸ details</span></button>
+  <div class="ready-body" id="checks" hidden></div>
 </div>
 
 <script>
@@ -1032,6 +1050,9 @@ function runChecks(gen) {
     w.push("Popups and the / command menu look the same as the editor. Give <b>Popups &amp; menus</b> a slightly different shade.");
   if (contrast(over(ui["editor.selectionBackground"], eb), eb) < 1.2) w.push("Selected text will be hard to spot. Raise its opacity or pick a stronger colour.");
   if (contrast(over(ui["editor.lineHighlightBackground"], eb), eb) > 1.9) w.push("The current-line band is very strong and may make that line harder to read.");
+  const head = $("readyToggle");
+  head.classList.toggle("warn", w.length > 0);
+  $("readySummary").textContent = w.length ? `⚠ Readability: ${w.length} warning${w.length > 1 ? "s" : ""}` : "✓ Readability: all easy to read";
   $("checks").innerHTML = w.length ? `<ul class="warnings">${w.map(x => `<li>${x}</li>`).join("")}</ul>` : `<p class="allgood">✓ Everything is easy to read.</p>`;
 }
 
@@ -1215,6 +1236,12 @@ function init() {
     const n = Object.keys(state.overrides).length;
     $("importStatus").className = "status ok";
     $("importStatus").textContent = `✓ Loaded colours from ${blockLabel(block)}.` + (n ? ` ${n} exact value${n > 1 ? "s were" : " was"} kept as fine-tunes (see "Fine-tune individual settings").` : "");
+  });
+  $("readyToggle").addEventListener("click", () => {
+    const body = $("checks"), open = body.hidden;
+    body.hidden = !open;
+    $("readyToggle").setAttribute("aria-expanded", String(open));
+    $("readyChev").textContent = open ? "▾ hide" : "▸ details";
   });
   $("copyBtn").addEventListener("click", copyOut);
   $("downloadBtn").addEventListener("click", downloadOut);
